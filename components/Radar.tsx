@@ -2,6 +2,9 @@
 import { useState, useEffect } from "react";
 import {
   Radar as Mark,
+  Monitor,
+  Sun,
+  Moon,
   Bookmark,
   Search,
   Orbit,
@@ -40,11 +43,11 @@ function Logo({ id }: { id: string }) {
 const money = (j: Job) =>
   j.salary
     ? "€" + j.salary.join("k – €") + "k"
-    : (j.publishedPay ?? "Nespecificat");
+    : (j.publishedPay ?? "Not listed");
 const age = (hours: number) =>
   hours < 24
-    ? hours + " h"
-    : Math.floor(hours / 24) + (hours < 48 ? " zi" : " zile");
+    ? hours + "h"
+    : Math.floor(hours / 24) + (hours < 48 ? " day" : " days");
 const key = "jobradar.favorites.v1";
 function readSaved(): string[] {
   const ids: unknown = JSON.parse(localStorage.getItem(key) ?? "[]");
@@ -52,7 +55,17 @@ function readSaved(): string[] {
     throw Error();
   return ids;
 }
-export default function Radar({ jobs, stamp }: { jobs: Job[]; stamp: string }) {
+export default function Radar({
+  jobs,
+  stamp,
+  initialTheme,
+}: {
+  jobs: Job[];
+  stamp: string;
+  initialTheme: string;
+}) {
+  const [theme, setTheme] = useState(initialTheme);
+  const ThemeIcon = theme === "dark" ? Moon : theme === "light" ? Sun : Monitor;
   const [saved, setSaved] = useState<string[]>([]);
   useEffect(() => {
     function refresh() {
@@ -135,7 +148,7 @@ export default function Radar({ jobs, stamp }: { jobs: Job[]; stamp: string }) {
             JobRadar
           </div>
           <nav>
-            {["Descoperă", "Salvate"].map((name, i) => (
+            {["Explore", "Saved"].map((name, i) => (
               <button
                 key={name}
                 aria-pressed={favorites === !!i}
@@ -150,32 +163,54 @@ export default function Radar({ jobs, stamp }: { jobs: Job[]; stamp: string }) {
               </button>
             ))}
           </nav>
-          <small className="demo">Favorite în browser</small>
+          <label className="theme-picker">
+            <ThemeIcon aria-hidden="true" />
+            <select
+              aria-label="Theme"
+              value={theme}
+              onChange={(event) => {
+                const value = event.target.value;
+                document.documentElement.dataset.theme = value;
+                document.cookie =
+                  "jobradar-theme=" +
+                  value +
+                  "; Path=/; Max-Age=31536000; SameSite=Lax";
+                setTheme(value);
+              }}
+            >
+              <option value="system">System</option>
+              <option value="light">Light</option>
+              <option value="dark">Dark</option>
+            </select>
+            <ChevronDown aria-hidden="true" />
+          </label>
         </div>
       </header>
       <main className="wrap">
         {error && (
-          <p>Salvarea a eșuat. Verifică stocarea browserului și reîncearcă.</p>
+          <p>
+            Couldn’t save your changes. Check browser storage and try again.
+          </p>
         )}
         <section className="browse">
-          <h1>{favorites ? "Roluri salvate" : "Descoperă roluri"}</h1>
+          <h1>{favorites ? "Saved jobs" : "Explore jobs"}</h1>
           <div className="filters">
             <label>
               <Search />
               <input
-                aria-label="Caută"
-                placeholder="Caută rol, companie sau tehnologie"
+                aria-label="Search"
+                placeholder="Search jobs, companies or skills"
                 value={term}
                 onChange={(e) => search(e.target.value)}
               />
             </label>
             <label>
               <select
-                aria-label="Tehnologie"
+                aria-label="Technology"
                 value={tech}
                 onChange={(e) => stack(e.target.value)}
               >
-                <option value="">Tehnologie</option>
+                <option value="">Technology</option>
                 {[...new Set(jobs.flatMap((j) => j.tech))].sort().map((t) => (
                   <option key={t}>{t}</option>
                 ))}
@@ -184,11 +219,11 @@ export default function Radar({ jobs, stamp }: { jobs: Job[]; stamp: string }) {
             </label>
             <label>
               <select
-                aria-label="Minim anual"
+                aria-label="Annual min."
                 value={pay}
                 onChange={(e) => salary(e.target.value)}
               >
-                <option value="">Minim anual €</option>
+                <option value="">Annual min. €</option>
                 {[...new Set(jobs.flatMap(j => j.salary ? [j.salary[0]] : []))].sort((a,b) => a-b).map((n) => (
                   <option value={n} key={n}>
                     €{n}k+
@@ -200,21 +235,23 @@ export default function Radar({ jobs, stamp }: { jobs: Job[]; stamp: string }) {
             <label>
               <ArrowDownWideNarrow />
               <select
-                aria-label="Sortare"
+                aria-label="Sort by"
                 value={sort}
                 onChange={(e) => order(e.target.value)}
               >
-                <option value="">Cele mai noi</option>
-                <option value="max">Maxim anual €</option>
+                <option value="">Newest first</option>
+                <option value="max">Highest annual pay (€)</option>
               </select>
               <ChevronDown />
             </label>
           </div>
           <div className="summary">
-            {visible.length} {visible.length === 1 ? "rol" : "roluri"} · {stamp}
-            {visible.some((j) => j.review) && " (inclusiv de verificat)"}
+            {visible.length} {visible.length === 1 ? "job" : "jobs"} · Updated{" "}
+            {stamp}
+            {visible.some((j) => j.review) &&
+              " (includes jobs with unconfirmed eligibility)"}
             <select
-              aria-label="Sursa anunțurilor"
+              aria-label="Job source"
               value={source}
               onChange={(e) => {
                 setSource(e.target.value);
@@ -222,7 +259,7 @@ export default function Radar({ jobs, stamp }: { jobs: Job[]; stamp: string }) {
                 open(false);
               }}
             >
-              <option value="">Toate sursele</option>
+              <option value="">All sources</option>
               {[...new Set(jobs.map((j) => j.source))].map((s) => (
                 <option key={s}>{s}</option>
               ))}
@@ -237,25 +274,25 @@ export default function Radar({ jobs, stamp }: { jobs: Job[]; stamp: string }) {
                   open(false);
                 }}
               />
-              Salariu specificat
+              Salary listed
             </label>
             {(specified || source || term || tech || pay) && (
-              <button onClick={reset}>Resetează</button>
+              <button onClick={reset}>Reset filters</button>
             )}
           </div>
         </section>
         {!job ? (
           <div className="blank">
             {favorites && !saved.length
-              ? "Nu ai salvat încă niciun rol."
-              : "Niciun rezultat. Încearcă alte filtre."}
+              ? "You haven’t saved any jobs in this browser yet."
+              : "No matches. Try different filters."}
             <Button
               onClick={() => {
                 tab(false);
                 reset();
               }}
             >
-              Vezi toate rolurile
+              View all jobs
             </Button>
           </div>
         ) : (
@@ -282,7 +319,7 @@ export default function Radar({ jobs, stamp }: { jobs: Job[]; stamp: string }) {
                       </span>
                       <span className="range">
                         {money(j)} <i>·</i>{" "}
-                        {j.review ? "De verificat" : j.contract}
+                        {j.review ? "Check eligibility" : j.contract}
                       </span>
                     </span>
                   </button>
@@ -290,7 +327,7 @@ export default function Radar({ jobs, stamp }: { jobs: Job[]; stamp: string }) {
                     variant="ghost"
                     disabled={pending}
                     className="save"
-                    aria-label={"Salvează " + j.company}
+                    aria-label={"Save " + j.company}
                     aria-pressed={saved.includes(j.id)}
                     onClick={() => toggle(j.id)}
                   >
@@ -299,14 +336,14 @@ export default function Radar({ jobs, stamp }: { jobs: Job[]; stamp: string }) {
                 </article>
               ))}
             </section>
-            <section className="detail" aria-label="Detalii rol">
+            <section className="detail" aria-label="Job details">
               <Button
                 className="back"
                 variant="ghost"
                 onClick={() => open(false)}
               >
                 <ArrowLeft />
-                Înapoi la listă
+                Back to jobs
               </Button>
               <div className="flex items-center gap-3">
                 <Logo id="supabase" />
@@ -318,7 +355,7 @@ export default function Radar({ jobs, stamp }: { jobs: Job[]; stamp: string }) {
                   onClick={() => toggle(job.id)}
                 >
                   <Bookmark fill={active ? "currentColor" : "none"} />
-                  {active ? "Salvat" : "Salvează"}
+                  {active ? "Saved" : "Save"}
                 </Button>
               </div>
               <h2>{job.title}</h2>
@@ -326,13 +363,13 @@ export default function Radar({ jobs, stamp }: { jobs: Job[]; stamp: string }) {
                 <MapPin />
                 {job.location} ·{" "}
                 {job.observed
-                  ? "Dată nespecificată"
-                  : "Publicat acum " + age(job.hours)}
+                  ? "Posting date unavailable"
+                  : "Posted " + age(job.hours) + " ago"}
               </p>
               <div className="facts">
                 <div>
                   <small>
-                    {job.salary ? "Salariu brut anual" : "Salariu în anunț"}
+                    {job.salary ? "Gross annual salary" : "Listed salary"}
                   </small>
                   <strong>{money(job)}</strong>
                 </div>
@@ -341,24 +378,25 @@ export default function Radar({ jobs, stamp }: { jobs: Job[]; stamp: string }) {
                   <strong>{job.contract}</strong>
                 </div>
                 <div>
-                  <small>Program</small>
+                  <small>Schedule</small>
                   <strong>{job.schedule}</strong>
                 </div>
               </div>
               {job.publishedPay && !job.salary && (
                 <p className="text-sm mt-3">
-                  Verifică în anunț perioada și țara pentru care se aplică suma.
+                  Check the original listing for the pay period and eligible
+                  countries.
                 </p>
               )}
               <a
-                className="block mt-4 text-emerald-800 underline"
+                className="block mt-4 text-[var(--accent)] underline"
                 href={job.url}
                 rel="noreferrer"
                 target="_blank"
               >
-                Anunț oficial · {job.source} ↗
+                View original listing · {job.source} ↗
               </a>
-              {job.tech.length > 0 && <h3>Tehnologii</h3>}
+              {job.tech.length > 0 && <h3>Technologies</h3>}
               <div className="tags">
                 {job.tech.map((t) => (
                   <span key={t}>{t}</span>
@@ -369,17 +407,17 @@ export default function Radar({ jobs, stamp }: { jobs: Job[]; stamp: string }) {
                 <div>
                   <strong>
                     {job.review
-                      ? "Eligibilitate de verificat"
-                      : "Eligibil din România"}
+                      ? "Check eligibility"
+                      : "Open to applicants in Romania"}
                   </strong>
                   <p>
                     {job.review
-                      ? "Locația publicată nu confirmă explicit eligibilitatea din România."
-                      : "Locația indicată este România, cu regim remote."}
+                      ? "The listing doesn’t confirm whether you can work remotely from Romania."
+                      : "The employer lists Romania as a remote location."}
                   </p>
                 </div>
               </div>
-              <h3>Despre rol</h3>
+              <h3>About the role</h3>
               <p className="whitespace-pre-line wrap-anywhere">
                 {job.description}
               </p>

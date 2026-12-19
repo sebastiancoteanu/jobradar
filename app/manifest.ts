@@ -3,7 +3,7 @@ export default function manifest(): MetadataRoute.Manifest {
   return {
     name: "JobRadar",
     short_name: "JobRadar",
-    lang: "ro",
+    lang: "en",
     start_url: "/",
     display: "standalone",
     background_color: "#f6f8f7",

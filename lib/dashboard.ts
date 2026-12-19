@@ -46,11 +46,11 @@ export async function dashboard(load = loadBoard) {
         salary: match
           ? [Number(match[0]) / 1000, Number(match[1]) / 1000]
           : null,
-        contract: "Nespecificat",
+        contract: "Not listed",
         schedule:
           typeof j.employmentType === "string"
             ? j.employmentType
-            : "Nespecificat",
+            : "Not listed",
         review: info.eligibility.startsWith("De verificat"),
       });
     }
