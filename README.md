@@ -30,8 +30,6 @@ Drizzle ORM folosește PGlite local și node-postgres pentru DATABASE_URL. Schem
 
 ## Dashboard web
 
-Pentru date locale folosește npm run sync (sau npm run migrate dacă ai deja date), apoi npm run preview la http://127.0.0.1:3188. Preview este exclusiv pentru dezvoltare pe loopback cu PGlite și nu cere login. Oprește-l înainte de utilizarea simultană a CLI cu același director. Testul smoke.mjs necesită CHROMIUM_PATH și roluri active nesalvate.
+Rulează npm run preview la http://127.0.0.1:3188. Dashboardul citește direct boardul Supabase de pe Ashby la fiecare încărcare. Favoritele sunt URL-uri păstrate în localStorage pentru browserul și domeniul curent. Apar doar rolurile încă disponibile. CLI și MCP rămân independente cu stocarea locală descrisă mai sus.
 
-În producție configurează variabilele din .env.example în mediul privat de pe Vercel. Folosește o bază dedicată, URL PostgreSQL cu TLS, rol de migrare proprietar, Supabase Auth cu un singur utilizator confirmat și înscrieri publice dezactivate. Nu folosi cheia service_role pentru autentificare. Rulează npm run sync cu DATABASE_URL în mediu pentru inițializare. Cele patru tabele au RLS activ și nu oferă acces direct browserului. Favoritele sunt filtrate pe ID-ul contului, iar sesiunea necesită reautentificare la expirarea tokenului.
-
-Build prin npm run build. Endpointul GET /api/sync acceptă Authorization Bearer cu CRON_SECRET. Programarea externă nu este activată. Dashboardul afișează rolurile de engineering din boardul Supabase, cu eligibilitate de verificat unde lipsesc dovezile. Backendul MCP local este independent de aplicația web.
+Build prin npm run build. Pe Vercel folosește Node 22, regiunea fra1 și Vercel Authentication pentru toate deploymenturile, inclusiv domeniile de producție. Aplicația web nu are autentificare proprie și nu necesită variabile de mediu.

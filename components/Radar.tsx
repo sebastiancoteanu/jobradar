@@ -1,5 +1,5 @@
 "use client";
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import {
   Radar as Mark,
   Bookmark,
@@ -43,20 +43,28 @@ const age = (hours: number) =>
   hours < 24
     ? hours + " h"
     : Math.floor(hours / 24) + (hours < 48 ? " zi" : " zile");
-export default function Radar({
-  jobs,
-  initial,
-  stamp,
-  save,
-  signout,
-}: {
-  jobs: Job[];
-  initial: string[];
-  stamp: string;
-  save: (url: string, value: boolean) => Promise<boolean>;
-  signout?: () => Promise<void>;
-}) {
-  const [saved, setSaved] = useState(initial);
+const key = "jobradar.favorites.v1";
+function readSaved(): string[] {
+  const ids: unknown = JSON.parse(localStorage.getItem(key) ?? "[]");
+  if (!Array.isArray(ids) || ids.some((id) => typeof id !== "string"))
+    throw Error();
+  return ids;
+}
+export default function Radar({ jobs, stamp }: { jobs: Job[]; stamp: string }) {
+  const [saved, setSaved] = useState<string[]>([]);
+  useEffect(() => {
+    function refresh() {
+      try {
+        const ids = new Set(readSaved());
+        setSaved(jobs.filter((j) => ids.has(j.id)).map((j) => j.id));
+      } catch {
+        setError(true);
+      }
+    }
+    refresh();
+    window.addEventListener("storage", refresh);
+    return () => window.removeEventListener("storage", refresh);
+  }, [jobs]);
   const [pending, busy] = useState(false);
   const [error, setError] = useState(false);
   const [favorites, tab] = useState(false);
@@ -71,7 +79,10 @@ export default function Radar({
     busy(true);
     try {
       const add = !saved.includes(id);
-      if (!(await save(id, add))) throw Error();
+      const ids = new Set(readSaved());
+      if (add) ids.add(id);
+      else ids.delete(id);
+      localStorage.setItem(key, JSON.stringify([...ids]));
       setSaved(add ? [...saved, id] : saved.filter((x) => x !== id));
       setError(false);
       if (favorites) open(false);
@@ -129,19 +140,13 @@ export default function Radar({
               </button>
             ))}
           </nav>
-          <small className="demo">
-            {signout ? (
-              <form action={signout}>
-                <button>Deconectare</button>
-              </form>
-            ) : (
-              "Local"
-            )}
-          </small>
+          <small className="demo">Favorite în browser</small>
         </div>
       </header>
       <main className="wrap">
-        {error && <p>Salvarea a eșuat. Verifică sesiunea și reîncearcă.</p>}
+        {error && (
+          <p>Salvarea a eșuat. Verifică stocarea browserului și reîncearcă.</p>
+        )}
         <section className="browse">
           <h1>{favorites ? "Roluri salvate" : "Descoperă roluri"}</h1>
           <div className="filters">
@@ -196,8 +201,7 @@ export default function Radar({
             </label>
           </div>
           <div className="summary">
-            {visible.length} {visible.length === 1 ? "rol" : "roluri"} · Ashby ·{" "}
-            {stamp}
+            {visible.length} {visible.length === 1 ? "rol" : "roluri"} · {stamp}
             {visible.some((j) => j.review) && " (inclusiv de verificat)"}
             {(term || tech || pay) && (
               <button onClick={reset}>Resetează</button>

@@ -1,28 +1,14 @@
 import {eq,sql} from 'drizzle-orm'
 import {events,runs,jobs as listings} from './schema.ts'
-import {z} from 'zod'
+import {parseBoard,fetchBoard,type Posting} from './lib/board.ts'
+export {endpoint,type Posting} from './lib/board.ts'
 import type {DB} from './db.ts'
 
-export const endpoint='https://api.ashbyhq.com/posting-api/job-board/supabase?includeCompensation=true'
-const posting=z.object({
- jobUrl:z.string().regex(/^https:\/\/jobs\.ashbyhq\.com\/supabase\/[\w-]+$/),
- title:z.string().min(1), location:z.string(), isListed:z.boolean(),
- isRemote:z.boolean().nullish(), publishedAt:z.string().datetime({offset:true}).nullish(),
- descriptionPlain:z.string(), workplaceType:z.string().nullish()
-}).passthrough()
-export type Posting=z.infer<typeof posting>
-
-export async function sync(db:DB,load=async():Promise<unknown>=>{
- const response=await fetch(endpoint,{signal:AbortSignal.timeout(30000)})
- if(!response.ok) throw Error('Ashby HTTP '+response.status)
- return response.json()
-}){
+export async function sync(db:DB,load:()=>Promise<unknown>=fetchBoard){
  const {query}=db
  try{
-  const result=z.object({jobs:z.array(posting).min(1),hasMore:z.literal(false).optional()}).parse(await load())
-  const jobs=result.jobs.filter(j=>j.isListed)
+  const jobs=parseBoard(await load())
   const urls=jobs.map(j=>j.jobUrl)
-  if(!jobs.length || new Set(urls).size!==urls.length) throw Error('Snapshot invalid')
   await query('BEGIN')
   await query('LOCK TABLE jobs IN SHARE ROW EXCLUSIVE MODE')
   const event=async(url:string,kind:string,snapshot:Posting)=>
