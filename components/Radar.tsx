@@ -69,6 +69,7 @@ export default function Radar({ jobs, stamp }: { jobs: Job[]; stamp: string }) {
   const [error, setError] = useState(false);
   const [favorites, tab] = useState(false);
   const [term, search] = useState("");
+  const [source, setSource] = useState("");
   const [tech, stack] = useState("");
   const [pay, salary] = useState("");
   const [sort, order] = useState("");
@@ -94,6 +95,7 @@ export default function Radar({ jobs, stamp }: { jobs: Job[]; stamp: string }) {
   }
   function reset() {
     search("");
+    setSource("");
     stack("");
     salary("");
     order("");
@@ -104,6 +106,7 @@ export default function Radar({ jobs, stamp }: { jobs: Job[]; stamp: string }) {
     .filter(
       (j) =>
         (!favorites || saved.includes(j.id)) &&
+        (!source || j.source === source) &&
         [j.company, j.title, ...j.tech]
           .join(" ")
           .toLowerCase()
@@ -112,7 +115,9 @@ export default function Radar({ jobs, stamp }: { jobs: Job[]; stamp: string }) {
         (!pay || (j.salary?.[0] ?? 0) >= Number(pay)),
     )
     .sort((a, b) =>
-      sort ? (b.salary?.[1] ?? 0) - (a.salary?.[1] ?? 0) : a.hours - b.hours,
+      sort
+        ? (b.salary?.[1] ?? 0) - (a.salary?.[1] ?? 0)
+        : Number(a.observed) - Number(b.observed) || a.hours - b.hours,
     );
   const job = visible.find((j) => j.id === selected) ?? visible[0];
   const active = job && saved.includes(job.id);
@@ -203,7 +208,21 @@ export default function Radar({ jobs, stamp }: { jobs: Job[]; stamp: string }) {
           <div className="summary">
             {visible.length} {visible.length === 1 ? "rol" : "roluri"} · {stamp}
             {visible.some((j) => j.review) && " (inclusiv de verificat)"}
-            {(term || tech || pay) && (
+            <select
+              aria-label="Sursa anunțurilor"
+              value={source}
+              onChange={(e) => {
+                setSource(e.target.value);
+                select("");
+                open(false);
+              }}
+            >
+              <option value="">Toate sursele</option>
+              {[...new Set(jobs.map((j) => j.source))].map((s) => (
+                <option key={s}>{s}</option>
+              ))}
+            </select>
+            {(source || term || tech || pay) && (
               <button onClick={reset}>Resetează</button>
             )}
           </div>
@@ -241,7 +260,8 @@ export default function Radar({ jobs, stamp }: { jobs: Job[]; stamp: string }) {
                     <span>
                       <strong>{j.title}</strong>
                       <span className="company">
-                        {j.company} · {age(j.hours)}
+                        {j.company} · {j.source}
+                        {!j.observed && " · " + age(j.hours)}
                       </span>
                       <span className="range">
                         {money(j)} <i>·</i>{" "}
@@ -287,8 +307,10 @@ export default function Radar({ jobs, stamp }: { jobs: Job[]; stamp: string }) {
               <h2>{job.title}</h2>
               <p className="location">
                 <MapPin />
-                {job.location} · {job.observed ? "Observat" : "Publicat"} acum{" "}
-                {age(job.hours)}
+                {job.location} ·{" "}
+                {job.observed
+                  ? "Dată nespecificată"
+                  : "Publicat acum " + age(job.hours)}
               </p>
               <div className="facts">
                 <div>
@@ -310,7 +332,7 @@ export default function Radar({ jobs, stamp }: { jobs: Job[]; stamp: string }) {
                 rel="noreferrer"
                 target="_blank"
               >
-                Anunț oficial ↗
+                Anunț oficial · {job.source} ↗
               </a>
               {job.tech.length > 0 && <h3>Tehnologii</h3>}
               <div className="tags">

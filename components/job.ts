@@ -1,5 +1,6 @@
 export type Job = {
   id: string;
+  source: string;
   url: string;
   location: string;
   schedule: string;

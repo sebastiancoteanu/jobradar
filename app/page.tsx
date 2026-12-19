@@ -1,15 +1,15 @@
 import Radar from "../components/Radar";
-import { ashbyJobs } from "../lib/dashboard";
+import { dashboard } from "../lib/dashboard";
 export const dynamic = "force-dynamic";
 export default async function Page() {
-  let jobs;
+  let result;
   try {
-    jobs = await ashbyJobs();
+    result = await dashboard();
   } catch {
     return (
       <main className="jr blank">
         <h1>JobRadar</h1>
-        <p>Nu am putut încărca rolurile de pe Ashby.</p>
+        <p>Nu am putut încărca rolurile.</p>
         <a href="/">Încearcă din nou</a>
       </main>
     );
@@ -19,5 +19,15 @@ export default async function Page() {
     dateStyle: "short",
     timeStyle: "short",
   });
-  return <Radar jobs={jobs} stamp={"Ashby · " + time} />;
+  return (
+    <Radar
+      jobs={result.jobs}
+      stamp={
+        time +
+        (result.failed.length
+          ? " · Surse indisponibile — " + result.failed.join(", ")
+          : "")
+      }
+    />
+  );
 }

@@ -14,6 +14,14 @@ try {
         () => document.documentElement.scrollWidth <= innerWidth,
       ),
     );
+    const source = p.getByLabel("Sursa anunțurilor");
+    for (const name of ["Lever", "Greenhouse", "Ashby"]) {
+      await source.selectOption(name);
+      const rows = await p.locator("article .company").allTextContents();
+      assert(rows.length && rows.every(row => row.includes(name)));
+      console.log(width, name, rows.length);
+    }
+    await source.selectOption("");
     await p.locator("input").fill("zzzz");
     await p.locator(".blank").waitFor();
     await p.locator(".blank button").click();

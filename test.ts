@@ -63,3 +63,28 @@ test('acces exclusiv pentru email confirmat',()=>{
  assert.ok(!isOwner({email:user.email},user.email))
  assert.ok(!isOwner(null,user.email))
 })
+
+import {dashboard} from './lib/dashboard.ts'
+import {normalize,boards} from './lib/sources.ts'
+test('beneficiile americane nu limitează eligibilitatea rolului',()=>{
+ const descriptionPlain='Retirement plan + company match (US only)'
+ assert.ok(assess({...job,descriptionPlain}))
+ assert.equal(assess({...job,descriptionPlain:descriptionPlain+'\nUS only'}),null)
+})
+test('surse independente, linkuri, text, deduplicare și locație',async()=>{
+ const lever={text:'Site Reliability Engineer',workplaceType:'remote',categories:{location:'Europe'},
+ hostedUrl:'https://jobs.lever.co/offchainlabs/test',descriptionPlain:'Go',lists:[{text:'Skills',content:'<li>React</li>'}]}
+ const gh={title:'Engineer',location:{name:'Romania'},absolute_url:'https://jobs.elastic.co/jobs?gh_jid=1',content:'&lt;p&gt;React &amp;amp; Go&lt;/p&gt;'}
+ const {jobs,failed}=await dashboard(async ([,slug])=>{
+ if(slug==='elastic')return {jobs:[gh,gh]}
+ if(slug==='offchainlabs')return [lever,{...lever,hostedUrl:lever.hostedUrl+'2',categories:{location:'Canada'}}]
+ if(slug==='supabase')return {jobs:[job]}
+ throw Error('offline')
+ })
+ assert.deepEqual(failed,['Linear','Resend','Canonical'])
+ assert.deepEqual(jobs.map(j=>j.source),['Ashby','Greenhouse','Lever'])
+ assert.equal(jobs[1].description,'React & Go')
+ assert.ok(jobs[2].tech.includes('React'))
+ assert.throws(()=>normalize(boards[5],[{...lever,hostedUrl:'https://example.com/'}]))
+ await assert.rejects(dashboard(async()=>null))
+})

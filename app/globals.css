@@ -431,3 +431,13 @@ nav b,
 .summary {
   flex-wrap: wrap;
 }
+.summary select {
+  border: 1px solid var(--line);
+  padding: 6px 10px;
+  border-radius: 8px;
+  color: var(--accent);
+  background: white;
+}
+.summary {
+  gap: 8px;
+}

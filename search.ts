@@ -14,9 +14,10 @@ export const filters=z.object({
 
 export function assess(j:Posting){
  const {location,descriptionPlain:text}=j
+ const restrictions=text.replace(/\b(?:retirement plan|401\(k\))[^.\n]{0,60}\(US only\)/gi,'')
  if(j.isRemote===false || /hybrid|onsite|on-site/i.test(j.workplaceType||location)
  || /^(Remote, )?(USA|APAC|AMER|Japan|London UK|Bay Area.*|.*, US)$/i.test(location)
- || /US only|must be based in the US|hybrid in Bucharest/i.test(text)) return null
+ || /\bUS only|must be based in the US|hybrid in Bucharest/i.test(restrictions)) return null
  const local=/^(Remote, )?Romania$/i.test(location) && j.isRemote===true
  const band=text.match(/^Romania (?:annual gross base salary|gross base salary per year): EUR ([\d,]+)\s*[-–]\s*([\d,]+)$/im)
  const [low,high]=band?.slice(1).map(n=>Number(n.replaceAll(',','')))??[]
