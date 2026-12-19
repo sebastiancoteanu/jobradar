@@ -7,12 +7,6 @@ import {
   Moon,
   Bookmark,
   Search,
-  Orbit,
-  Layers,
-  AudioLines,
-  Mountain,
-  Hexagon,
-  Box,
   MapPin,
   ArrowLeft,
   ChevronDown,
@@ -24,22 +18,6 @@ import {
 import type { Job } from "./job";
 import { Button } from "./ui/button";
 
-const brands = {
-  orbit: Orbit,
-  fold: Layers,
-  wave: AudioLines,
-  peak: Mountain,
-  hex: Hexagon,
-  box: Box,
-};
-function Logo({ id }: { id: string }) {
-  const Icon = brands[id as keyof typeof brands] ?? Box;
-  return (
-    <span className={"brand " + id}>
-      <Icon size="62%" strokeWidth={2.3} />
-    </span>
-  );
-}
 const money = (j: Job) =>
   j.salary
     ? "€" + j.salary.join("k – €") + "k"
@@ -310,11 +288,10 @@ export default function Radar({
                         window.scrollTo(0, 0);
                     }}
                   >
-                    <Logo id="supabase" />
                     <span>
                       <strong>{j.title}</strong>
                       <span className="company">
-                        {j.company} · {j.source}
+                        <span className="employer">{j.company}</span> · {j.source}
                         {!j.observed && " · " + age(j.hours)}
                       </span>
                       <span className="range">
@@ -346,7 +323,6 @@ export default function Radar({
                 Back to jobs
               </Button>
               <div className="flex items-center gap-3">
-                <Logo id="supabase" />
                 <strong>{job.company}</strong>
                 <Button
                   disabled={pending}
