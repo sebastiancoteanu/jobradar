@@ -1,3 +1,4 @@
+import { publishedPay } from "./salary.ts";
 import { boards, normalize, loadBoard } from "./sources.ts";
 import { assess } from "../search.ts";
 import type { Job } from "../components/job.ts";
@@ -41,6 +42,7 @@ export async function dashboard(load = loadBoard) {
         description: j.descriptionPlain,
         hours: Math.max(0, Math.floor((Date.now() - date.getTime()) / 3600000)),
         observed: !j.publishedAt,
+        publishedPay: publishedPay(j.descriptionPlain),
         salary: match
           ? [Number(match[0]) / 1000, Number(match[1]) / 1000]
           : null,

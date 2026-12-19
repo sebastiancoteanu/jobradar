@@ -88,3 +88,12 @@ test('surse independente, linkuri, text, deduplicare și locație',async()=>{
  assert.throws(()=>normalize(boards[5],[{...lever,hostedUrl:'https://example.com/'}]))
  await assert.rejects(dashboard(async()=>null))
 })
+
+import {publishedPay} from './lib/salary.ts'
+test('salarii în anunț, fără beneficii sau finanțări',()=>{
+ for(const value of ['326.400 Lei—516.400 Lei','€73.300—€115.900','$140,000 - $180,000 USD','48,000 USD to 70,000 USD','£65k','€55/hour']){
+ assert.equal(publishedPay('Salary range for this role is:\n\n'+value),value)
+ }
+ assert.equal(publishedPay('Comp: $140,000 - $160,000 USD.'),'$140,000 - $160,000 USD')
+ for(const text of ['Learning budget of 2,000USD','Over $1B raised','Competitive salary. We match up to $2000','Salary plus bonus of $500','Salary negotiable'])assert.equal(publishedPay(text),null)
+})

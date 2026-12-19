@@ -441,3 +441,18 @@ nav b,
 .summary {
   gap: 8px;
 }
+.specified {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 36px;
+  font-weight: 500;
+  cursor: pointer;
+  color: var(--accent);
+}
+.specified input {
+  width: 17px;
+  height: 17px;
+  accent-color: var(--accent);
+}
+.facts strong, .range { overflow-wrap: anywhere; }

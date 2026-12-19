@@ -9,6 +9,7 @@ export type Job = {
   title: string;
   tech: string[];
   hours: number;
+  publishedPay: string | null;
   salary: [number, number] | null;
   review: boolean;
   description: string;

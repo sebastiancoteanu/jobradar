@@ -18,11 +18,20 @@ try {
     for (const name of ["Lever", "Greenhouse", "Ashby"]) {
       await source.selectOption(name);
       const rows = await p.locator("article .company").allTextContents();
-      assert(rows.length && rows.every(row => row.includes(name)));
+      assert(rows.length && rows.every((row) => row.includes(name)));
       console.log(width, name, rows.length);
     }
     await source.selectOption("");
-    await p.locator("input").fill("zzzz");
+    const pay = p.getByLabel("Salariu specificat");
+    await pay.check();
+    const ranges = await p.locator("article .range").allTextContents();
+    assert(ranges.length && ranges.every((r) => !r.startsWith("Nespecificat")));
+    console.log("Salarii", ranges.length, [...new Set(ranges)]);
+    await p.locator(".summary button").click();
+    assert.equal(await pay.isChecked(), false);
+    await p
+      .locator("input[type=text],input:not([type]),input[type=search]")
+      .fill("zzzz");
     await p.locator(".blank").waitFor();
     await p.locator(".blank button").click();
     const row = p.locator("article:has(.save[aria-pressed=false])").first();

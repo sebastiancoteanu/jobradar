@@ -38,7 +38,9 @@ function Logo({ id }: { id: string }) {
   );
 }
 const money = (j: Job) =>
-  j.salary ? "€" + j.salary.join("k – €") + "k" : "Nespecificat";
+  j.salary
+    ? "€" + j.salary.join("k – €") + "k"
+    : (j.publishedPay ?? "Nespecificat");
 const age = (hours: number) =>
   hours < 24
     ? hours + " h"
@@ -71,6 +73,7 @@ export default function Radar({ jobs, stamp }: { jobs: Job[]; stamp: string }) {
   const [term, search] = useState("");
   const [source, setSource] = useState("");
   const [tech, stack] = useState("");
+  const [specified, setSpecified] = useState(false);
   const [pay, salary] = useState("");
   const [sort, order] = useState("");
   const [selected, select] = useState("");
@@ -98,6 +101,7 @@ export default function Radar({ jobs, stamp }: { jobs: Job[]; stamp: string }) {
     setSource("");
     stack("");
     salary("");
+    setSpecified(false);
     order("");
     select("");
     open(false);
@@ -112,6 +116,7 @@ export default function Radar({ jobs, stamp }: { jobs: Job[]; stamp: string }) {
           .toLowerCase()
           .includes(term.trim().toLowerCase()) &&
         (!tech || j.tech.includes(tech)) &&
+        (!specified || j.salary || j.publishedPay) &&
         (!pay || (j.salary?.[0] ?? 0) >= Number(pay)),
     )
     .sort((a, b) =>
@@ -183,7 +188,7 @@ export default function Radar({ jobs, stamp }: { jobs: Job[]; stamp: string }) {
                 value={pay}
                 onChange={(e) => salary(e.target.value)}
               >
-                <option value="">Minim anual</option>
+                <option value="">Minim anual €</option>
                 {[...new Set(jobs.flatMap(j => j.salary ? [j.salary[0]] : []))].sort((a,b) => a-b).map((n) => (
                   <option value={n} key={n}>
                     €{n}k+
@@ -200,7 +205,7 @@ export default function Radar({ jobs, stamp }: { jobs: Job[]; stamp: string }) {
                 onChange={(e) => order(e.target.value)}
               >
                 <option value="">Cele mai noi</option>
-                <option value="max">Salariu maxim</option>
+                <option value="max">Maxim anual €</option>
               </select>
               <ChevronDown />
             </label>
@@ -222,7 +227,19 @@ export default function Radar({ jobs, stamp }: { jobs: Job[]; stamp: string }) {
                 <option key={s}>{s}</option>
               ))}
             </select>
-            {(source || term || tech || pay) && (
+            <label className="specified">
+              <input
+                type="checkbox"
+                checked={specified}
+                onChange={(e) => {
+                  setSpecified(e.target.checked);
+                  select("");
+                  open(false);
+                }}
+              />
+              Salariu specificat
+            </label>
+            {(specified || source || term || tech || pay) && (
               <button onClick={reset}>Resetează</button>
             )}
           </div>
@@ -314,7 +331,9 @@ export default function Radar({ jobs, stamp }: { jobs: Job[]; stamp: string }) {
               </p>
               <div className="facts">
                 <div>
-                  <small>Salariu brut anual</small>
+                  <small>
+                    {job.salary ? "Salariu brut anual" : "Salariu în anunț"}
+                  </small>
                   <strong>{money(job)}</strong>
                 </div>
                 <div>
@@ -326,6 +345,11 @@ export default function Radar({ jobs, stamp }: { jobs: Job[]; stamp: string }) {
                   <strong>{job.schedule}</strong>
                 </div>
               </div>
+              {job.publishedPay && !job.salary && (
+                <p className="text-sm mt-3">
+                  Verifică în anunț perioada și țara pentru care se aplică suma.
+                </p>
+              )}
               <a
                 className="block mt-4 text-emerald-800 underline"
                 href={job.url}
