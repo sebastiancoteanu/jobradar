@@ -81,7 +81,7 @@ test('surse independente, linkuri, text, deduplicare și locație',async()=>{
  if(slug==='supabase')return {jobs:[job]}
  throw Error('offline')
  })
- assert.deepEqual(failed,['Linear','Resend','Canonical'])
+ assert.deepEqual(failed,boards.filter(([,slug])=>!['supabase','elastic','offchainlabs'].includes(slug)).map(b=>b[2]))
  assert.deepEqual(jobs.map(j=>j.source),['Ashby','Greenhouse','Lever'])
  assert.equal(jobs[1].description,'React & Go')
  assert.ok(jobs[2].tech.includes('React'))
@@ -96,4 +96,16 @@ test('salarii în anunț, fără beneficii sau finanțări',()=>{
  }
  assert.equal(publishedPay('Comp: $140,000 - $160,000 USD.'),'$140,000 - $160,000 USD')
  for(const text of ['Learning budget of 2,000USD','Over $1B raised','Competitive salary. We match up to $2000','Salary plus bonus of $500','Salary negotiable'])assert.equal(publishedPay(text),null)
+})
+
+test('catalog unic și validare a domeniilor pe companie',()=>{
+ assert.equal(new Set(boards.map(([platform,slug])=>platform+'/'+slug)).size,boards.length)
+ const railway=boards.find(b=>b[1]==='Railway')!
+ const data={jobs:[{...job,jobUrl:job.jobUrl.replace('supabase','Railway')}]}
+ assert.equal(normalize(railway,data).length,1)
+ assert.throws(()=>normalize(boards[0],data))
+ const stripe=boards.find(b=>b[1]==='stripe')!
+ const gh={jobs:[{title:'Engineer',location:{name:'Remote'},content:'React',absolute_url:'https://stripe.com/jobs/search?gh_jid=1'}]}
+ assert.equal(normalize(stripe,gh).length,1)
+ assert.throws(()=>normalize(boards[3],gh))
 })

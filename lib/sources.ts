@@ -9,6 +9,29 @@ export const boards = [
   ["Greenhouse", "elastic", "Elastic"],
   ["Greenhouse", "canonical", "Canonical"],
   ["Lever", "offchainlabs", "Offchain Labs"],
+  ["Ashby", "buffer", "Buffer"],
+  ["Ashby", "Railway", "Railway"],
+  ["Ashby", "ElevenLabs", "ElevenLabs"],
+  ["Ashby", "PostHog", "PostHog"],
+  ["Ashby", "phantom", "Phantom"],
+  ["Ashby", "sanity", "Sanity"],
+  ["Ashby", "coder", "Coder"],
+  ["Ashby", "clickhouse", "ClickHouse"],
+  ["Ashby", "attio", "Attio"],
+  ["Ashby", "revenuecat", "RevenueCat"],
+  ["Ashby", "polar", "Polar"],
+  ["Ashby", "dash0", "Dash0"],
+  ["Ashby", "unstructured", "Unstructured"],
+  ["Ashby", "alchemy", "Alchemy"],
+  ["Greenhouse", "stripe", "Stripe"],
+  ["Greenhouse", "consensys", "Consensys"],
+  ["Greenhouse", "wikimedia", "Wikimedia Foundation"],
+  ["Greenhouse", "brave", "Brave"],
+  ["Greenhouse", "aptoslabs", "Aptos Labs"],
+  ["Greenhouse", "openzeppelin", "OpenZeppelin"],
+  ["Greenhouse", "mozilla", "Mozilla"],
+  ["Lever", "certik", "CertiK"],
+  ["Lever", "coinmarketcap", "CoinMarketCap"],
 ] as const;
 type Board = (typeof boards)[number];
 
@@ -23,6 +46,11 @@ function plain(html: string) {
     .replace(/\n\s*\n/g, "\n\n")
     .trim();
 }
+const customOrigins: Record<string, string> = {
+  elastic: "https://jobs.elastic.co",
+  stripe: "https://stripe.com",
+  openzeppelin: "https://openzeppelin.com",
+};
 const greenhouse = z.object({
   jobs: z.array(
     z.object({
@@ -57,7 +85,7 @@ export function normalize([source, slug]: Board, data: unknown): Posting[] {
       const url = new URL(j.absolute_url);
       if (
         url.origin !== "https://job-boards.greenhouse.io" &&
-        !(slug === "elastic" && url.origin === "https://jobs.elastic.co")
+        url.origin !== customOrigins[slug]
       )
         throw Error("Invalid Greenhouse URL");
       return {

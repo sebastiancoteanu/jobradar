@@ -5,7 +5,7 @@ const posting = z
   .object({
     jobUrl: z
       .string()
-      .regex(/^https:\/\/jobs\.ashbyhq\.com\/[a-z0-9-]+\/[\w-]+$/),
+      .regex(/^https:\/\/jobs\.ashbyhq\.com\/[A-Za-z0-9-]+\/[\w-]+$/),
     title: z.string().min(1),
     location: z.string(),
     isListed: z.boolean(),

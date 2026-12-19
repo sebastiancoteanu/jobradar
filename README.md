@@ -30,6 +30,6 @@ Drizzle ORM folosește PGlite local și node-postgres pentru DATABASE_URL. Schem
 
 ## Dashboard web
 
-Rulează npm run preview la http://127.0.0.1:3188. Dashboardul citește direct Ashby (Supabase, Linear, Resend), Greenhouse (Elastic, Canonical) și Lever (Offchain Labs) la fiecare încărcare. Favoritele sunt URL-uri păstrate în localStorage pentru browserul și domeniul curent. Apar doar rolurile încă disponibile. CLI și MCP rămân independente cu stocarea locală descrisă mai sus.
+Rulează npm run preview la http://127.0.0.1:3188. Dashboardul citește la fiecare încărcare anunțurile publice ale companiilor din lib/sources.ts prin Ashby, Greenhouse și Lever. Favoritele sunt URL-uri păstrate în localStorage pentru browserul și domeniul curent. Apar doar rolurile încă disponibile. CLI și MCP rămân independente cu stocarea locală descrisă mai sus.
 
 Build prin npm run build. Pe Vercel folosește Node 22, regiunea fra1 și Vercel Authentication pentru toate deploymenturile, inclusiv domeniile de producție. Aplicația web nu are autentificare proprie și nu necesită variabile de mediu.
