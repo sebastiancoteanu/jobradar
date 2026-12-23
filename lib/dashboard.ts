@@ -29,7 +29,6 @@ export async function dashboard(load = loadBoard) {
       const info = assess(j);
       if (!info || !/engineer|developer/i.test(j.title)) continue;
       const date = j.publishedAt ? new Date(j.publishedAt) : new Date();
-      const match = info.salary?.evidence.replaceAll(",", "").match(/\d+/g);
       seen.add(j.jobUrl);
       listings.push({
         source,
@@ -43,8 +42,8 @@ export async function dashboard(load = loadBoard) {
         hours: Math.max(0, Math.floor((Date.now() - date.getTime()) / 3600000)),
         observed: !j.publishedAt,
         publishedPay: publishedPay(j.descriptionPlain),
-        salary: match
-          ? [Number(match[0]) / 1000, Number(match[1]) / 1000]
+        salary: info.salary
+          ? [info.salary.minAnnualEur / 1000, info.salary.maxAnnualEur / 1000]
           : null,
         contract: "Not listed",
         schedule:

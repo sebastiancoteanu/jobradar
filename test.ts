@@ -32,6 +32,8 @@ test('sincronizare, întrerupere, redeschidere și MCP stdio',async()=>{
   await sync(db,load)
   assert.equal((await db.query('SELECT * FROM events')).length,1)
   for(let i=0;i<10;i++) assert.equal((await search(db,{})).jobs.length,1)
+  assert.equal((await search(db,{minAnnualEur:42000})).jobs.length,1)
+  assert.equal((await search(db,{minAnnualEur:42001})).jobs.length,0)
   assert.equal(calls,2)
   const other=async()=>({jobs:[{...job,jobUrl:job.jobUrl+'2'}]})
   await sync(db,other)

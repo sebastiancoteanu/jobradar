@@ -7,6 +7,7 @@ import type {DB} from './db.ts'
 export const filters=z.object({
  country:z.literal('RO').default('RO'), remoteOnly:z.literal(true).default(true),
  role:z.string().optional(),company:z.string().optional(),stack:z.array(z.string()).default([]),
+ minAnnualEur:z.number().nonnegative().optional(),
  categories:z.array(z.enum(['confirmed','review'])).default(['confirmed','review']),
  since:z.string().datetime({offset:true}).optional(),limit:z.number().int().min(1).max(50).default(20),
  cursor:z.string().base64url().optional()
@@ -44,6 +45,7 @@ export async function search(db:DB,input:unknown){
   const info=assess(row.raw)
   if(!info || !f.categories.some(c=>c===info.category) ||
     !f.stack.every(term=>row.raw.descriptionPlain.toLowerCase().includes(term.toLowerCase()))) continue
+  if(f.minAnnualEur!==undefined && (!info.salary || info.salary.minAnnualEur<f.minAnnualEur)) continue
   jobs.push({company:'Supabase',title:row.title,url:row.url,publishedAt:row.published,firstSeenAt:row.firstSeen,...info})
   if(jobs.length>f.limit) break
  }

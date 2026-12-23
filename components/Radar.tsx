@@ -65,6 +65,9 @@ export default function Radar({
   const [source, setSource] = useState("");
   const [tech, stack] = useState("");
   const [specified, setSpecified] = useState(false);
+  const minimums = [
+    ...new Set(jobs.flatMap((j) => (j.salary ? [j.salary[0]] : []))),
+  ].sort((a, b) => a - b);
   const [pay, salary] = useState("");
   const [sort, order] = useState("");
   const [selected, select] = useState("");
@@ -198,11 +201,17 @@ export default function Radar({
             <label>
               <select
                 aria-label="Annual min."
+                disabled={!minimums.length}
+                title={
+                  minimums.length
+                    ? "Minimum annual salary in EUR"
+                    : "No verified annual EUR ranges available"
+                }
                 value={pay}
                 onChange={(e) => salary(e.target.value)}
               >
                 <option value="">Annual min. €</option>
-                {[...new Set(jobs.flatMap(j => j.salary ? [j.salary[0]] : []))].sort((a,b) => a-b).map((n) => (
+                {minimums.map((n) => (
                   <option value={n} key={n}>
                     €{n}k+
                   </option>

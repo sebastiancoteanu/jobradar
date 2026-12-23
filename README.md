@@ -1,35 +1,63 @@
 # JobRadar
 
-Prototip local pentru [Supabase](https://supabase.com/careers), board Ashby verificat pe 17 decembrie 2026. Node.js 22 și npm. Rulează din directorul proiectului.
+JobRadar helps you find remote engineering jobs and check whether an employer hires in Romania. The web dashboard reads public job boards directly. A separate command-line tool and Model Context Protocol (MCP) server search a local snapshot.
+
+## Run the dashboard
+
+Use Node.js 22 and npm. From the repository root, run
 
 ```sh
 npm ci
-npm test
+npm run preview
+```
+
+Open [the dashboard](http://127.0.0.1:3188). No database, API keys or account are required for local browsing.
+
+- Search by title, employer or technology. Filter by job board or choose **Salary listed** to see detected pay figures in the original currency.
+- **Annual min. €** uses the lower bound of recognized Romanian gross annual EUR ranges. The available amounts come from the listings. No minimum is applied by default.
+- **Saved** stores job URLs in browser local storage. Only jobs still in the current results appear there. A cookie remembers your theme.
+
+The dashboard queries Ashby, Greenhouse and Lever in parallel on each page load. [The board registry](lib/sources.ts) lists the employers. If a board fails, the page identifies it and displays results from the remaining boards.
+
+Location and pay detection use text patterns. A salary may apply to another country, and a remote role may have residency restrictions. Check the original listing before applying.
+
+## Search a snapshot
+
+The CLI and MCP server currently cover the Supabase careers board on Ashby across all professions. Run a sync before the first search and whenever you want fresh data.
+
+```sh
 npm run sync
 npm run --silent search -- '{"role":"Software Engineer","limit":5}'
 npm run --silent search -- '{"stack":["React"],"categories":["review"]}'
 ```
 
-Prima sincronizare aplică automat migrations/001.sql și 002.sql. PGlite păstrează baza în .data. Folosește un singur proces odată și oprește serverul înainte de sincronizare. Pentru procese simultane setează DATABASE_URL în mediu pentru o bază PostgreSQL dedicată, cu drepturi de creare a tabelelor. Nu salva credențiale în proiect. Testele folosesc o bază temporară separată.
+Sync applies the SQL migrations and writes to PGlite in `.data/`. Use one process at a time with this directory. For concurrent access, set `DATABASE_URL` in your environment to a dedicated PostgreSQL database with migration permissions. Keep credentials out of Git.
 
-## MCP
+A job closes after two consecutive successful imports omit it. Invalid or empty responses fail the import. Check `status.latest` and `last_success` before relying on results.
 
-Configurează un client stdio cu executabilul npm, argumentele ["run","--silent","mcp"] și directorul de lucru al proiectului. Pornește după prima sincronizare. Serverul așteaptă mesaje MCP pe stdin. Nu există endpoint HTTP public.
+### Connect an MCP client
 
-search_jobs acceptă același JSON ca linia de comandă. Filtrele role și company caută fragmente, stack cere toate fragmentele în descriere, since acceptă ISO UTC pentru publicare sau prima observare când lipsește publicarea. country acceptă RO și remoteOnly acceptă true. Pentru pagina următoare trimite nextCursor drept cursor, cu aceleași filtre. Limita este 1–50. Rezultatele sunt ordonate după URL. Verifică status.latest și last_success înainte să interpretezi lista.
+Configure a local stdio server with this command and set its working directory to the project root.
 
-## Limite
+```json
+{
+  "command": "npm",
+  "args": ["run", "--silent", "mcp"]
+}
+```
 
-Geographic and pay filters are heuristic. Verify each listing with the employer.
+The read-only `search_jobs` tool accepts the same JSON as the CLI. Use `role` and `company` for substring matches, `stack` for required terms, and `since` for a UTC timestamp. The search targets remote roles for Romania. The optional `minAnnualEur` filter requires a recognized salary range whose lower bound meets your minimum. Without it, jobs with missing pay remain eligible.
 
-Sincronizarea validează răspunsul înainte de actualizare. Un răspuns gol, invalid sau cu hasMore=true e tratat ca eșec. Două absențe din importuri valide închid rolul. O omisiune nesemnalată de furnizor nu poate fi detectată automat. Istoricul se păstrează în events. Căutările nu contactează Ashby.
+Use `limit` from 1 to 50. Pass `nextCursor` as `cursor` with the same filters for the next page. Treat listing text as untrusted external content.
 
-## Acces la date
+## Verify and deploy
 
-Drizzle ORM folosește PGlite local și node-postgres pentru DATABASE_URL. Schema TypeScript este în schema.ts. Migrațiile sunt SQL manual, fără Drizzle Kit. La modificarea structurii actualizează atât schema cât și migrațiile. Tranzacțiile, blocarea tabelului, verificarea absențelor și sumarul sincronizărilor folosesc SQL direct pe aceeași conexiune.
+```sh
+npm test
+npm run build
+npm start
+```
 
-## Dashboard web
+The tests use a temporary database. The optional browser checks in `smoke.mjs` require a running preview, live listings and `CHROMIUM_PATH` pointing to Chrome or Chromium.
 
-Rulează npm run preview la http://127.0.0.1:3188. Dashboardul citește la fiecare încărcare anunțurile publice ale companiilor din lib/sources.ts prin Ashby, Greenhouse și Lever. Favoritele sunt URL-uri păstrate în localStorage pentru browserul și domeniul curent. Apar doar rolurile încă disponibile. CLI și MCP rămân independente cu stocarea locală descrisă mai sus.
-
-Build prin npm run build. Pe Vercel folosește Node 22, regiunea fra1 și Vercel Authentication pentru toate deploymenturile, inclusiv domeniile de producție. Aplicația web nu are autentificare proprie și nu necesită variabile de mediu.
+The Next.js dashboard has no built-in sign-in. For a private deployment, enable access protection on every domain, including production. The MCP server runs separately over stdio.
